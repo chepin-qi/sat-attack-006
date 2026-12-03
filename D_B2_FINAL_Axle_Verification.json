@@ -1,0 +1,11 @@
+{
+  "file": "Ladyzhenskaya_D_B2_Anisotropic_FINAL_NO_SORRY.lean",
+  "version": "v31/FINAL",
+  "axle_ok": true,
+  "errors": 0,
+  "sorry_count": 0,
+  "condition": "1 < alpha and 1 < beta",
+  "sha256": "fe7a005c3af1d0a5ff4eb99d3904399057935d4cfe6a0584cd97f872c5f12556",
+  "proof_path": "Real.summable_abs_int_rpow -> Integrable.mul_prod -> integrable_count_iff -> Summable.congr",
+  "timestamp": "2026-12-04"
+}

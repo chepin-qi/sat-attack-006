@@ -1,0 +1,38 @@
+[
+  {
+    "lemma": "HasSum.of_nonneg_of_le",
+    "exists": false
+  },
+  {
+    "lemma": "hasSum_of_le",
+    "exists": false
+  },
+  {
+    "lemma": "Summable.le",
+    "exists": false
+  },
+  {
+    "lemma": "tsum_le_of_sum_le",
+    "exists": false
+  },
+  {
+    "lemma": "Summable.tendsto_cofinite_zero",
+    "exists": false
+  },
+  {
+    "lemma": "summable_of_summable_norm",
+    "exists": false
+  },
+  {
+    "lemma": "hasSum_iff_hasSum_of_ne_finset",
+    "exists": false
+  },
+  {
+    "lemma": "Summable.hasSum",
+    "exists": false
+  },
+  {
+    "lemma": "hasSum.congr",
+    "exists": false
+  }
+]

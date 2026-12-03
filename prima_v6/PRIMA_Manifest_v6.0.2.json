@@ -1,0 +1,26 @@
+{
+  "project": "PRIMA_v6",
+  "version": "6.0.2",
+  "components": [
+    "federal_consensus_node_v2.py",
+    "federal_prediction_market_bridge.py",
+    "federal_audit_logger.py",
+    "federal_consensus_test.py",
+    "federal_prediction_market_test.py",
+    "federal_audit_test.py",
+    "prima_cross_component_test.py"
+  ],
+  "verification": {
+    "cross_test_events": 500,
+    "cross_test_commit_rate": 0.858,
+    "audit_verified": true,
+    "zero_sorry": true
+  },
+  "repos": [
+    "chepin-qi",
+    "chepin-ai",
+    "chepin-bi"
+  ],
+  "push_ready": true,
+  "note": "Requires GITHUB_TOKEN env var for actual push"
+}

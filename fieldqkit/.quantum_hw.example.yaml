@@ -1,0 +1,80 @@
+# FieldQKit Configuration Template
+# 
+# IMPORTANT SECURITY NOTES:
+#   1. NEVER commit this file with real credentials to version control!
+#   2. This file is already listed in .gitignore
+#   3. For production use, set credentials via environment variables:
+#      export TIANYAN_API_TOKEN="your-token-here"
+#      export QUAFU_API_TOKEN="your-token-here"
+#      etc.
+#   4. For local development, copy this file to ~/.quantum_hw.yaml or ./.quantum_hw.yaml
+#      and fill in your credentials.
+#
+# Provider quick reference:
+#   夸父 (Quafu):      https://quafu-sqc.baqis.ac.cn/
+#   天衍 (TianYan):    https://qc.zdxlz.com/
+#   国盾 (GuoDun):     https://quantumctek-cloud.com/
+#   腾讯 (Tencent):    https://quantum.tencent.com/cloud/
+#   本源 (Origin):     https://qcloud.originqc.com.cn/
+#   量坤 (FieldQ):     https://fieldquantum.tech/
+#   逻辑比特 (Logical): https://cloud.logicalqubit.com/
+
+credentials:
+  quafu:
+    api_token: ""
+    # base_url: "https://quafu-sqc.baqis.ac.cn"
+    # timeout: 60
+
+  tianyan:
+    # Authentication: token-based OR username/password
+    api_token: ""
+    username: ""
+    password: ""
+    # base_url: "https://qc.zdxlz.com"
+    # timeout: 60
+
+  guodun:
+    api_token: ""
+    # base_url: "https://quantumctek-cloud.com"
+    # timeout: 60
+
+  tencent:
+    api_token: ""
+    api_secret: ""
+    # base_url: "https://quantum.tencent.com/api"
+    # timeout: 60
+
+  origin:
+    api_token: ""
+    # base_url: "https://qcloud.originqc.com.cn"
+    # timeout: 60
+
+  fieldquantum:
+    api_token: ""
+    # base_url: "https://fieldquantum.tech"
+    # timeout: 60
+
+  logicalqubit:
+    api_token: ""
+    # base_url: "https://cloud.logicalqubit.com"
+    # timeout: 60
+
+# Default provider when none specified
+default_provider: "simulator"
+
+# Transpilation settings
+transpile_options:
+  optimization_level: 1
+  # basis_gates: ["h", "x", "y", "z", "rx", "ry", "rz", "cz", "cnot"]
+  # initial_layout: null
+
+# Error mitigation configuration
+error_mitigation:
+  readout_calibration: false
+  zne: false
+  zne_noise_factors: [1, 3, 5]
+
+# Logging configuration
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"

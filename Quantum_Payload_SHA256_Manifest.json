@@ -1,0 +1,9 @@
+{
+  "bell.qasm": "0f8196aa08b7c39e237ad348fd1bde5c6c67fb75bf2b754795e8ef71a510c84a",
+  "ghz_5.qasm": "61dbcfed48f74be890804f59bec4ec9d2f64bc9980fae2e683d2733db4d62d54",
+  "ghz_15.qasm": "302218d2d4b590a53ec94699dcf84210aa3c9261e7a411a258a2e0cb0a8e1306",
+  "random_8_d5.qasm": "ab76760ba96a8999b67054c459b3750ef7c4b2c4dd61363d34222be7760bc15b",
+  "random_20_d10.qasm": "1e13f4d0fbf98347be54c3219541e43b9ec61b6d67ad00238bceab2382705e65",
+  "quantum_launch_package.json": "224b62ff3e1c1f32852d3c580acbb1af9dfcbdfced10cf3127c889ceb07e4f64",
+  "quantum_sim_selftest_sat_attack_007.json": "a3468fb818b0e1783a7608a9597bc5145b8b1d67e0390a8b85a1e3c1a3a097e6"
+}

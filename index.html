@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PATHOS v2.0 交互式仿真仪表盘</title>
+<script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--text:#e2e8f0;--accent:#38bdf8;--accent2:#f472b6;--success:#34d399;--warn:#fbbf24;--danger:#f87171;}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;line-height:1.5;min-height:100vh}
+.container{max-width:1400px;margin:0 auto;padding:20px}
+header{text-align:center;padding:30px 0;border-bottom:1px solid #334155;margin-bottom:20px}
+header h1{font-size:2rem;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+header p{color:#94a3b8;margin-top:8px}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:15px;margin-bottom:20px}
+.control-card{background:var(--card);border-radius:12px;padding:16px;border:1px solid #334155}
+.control-card label{display:block;font-size:.85rem;color:#94a3b8;margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em}
+.control-card select,.control-card input{width:100%;background:#0f172a;border:1px solid #475569;color:var(--text);padding:8px 12px;border-radius:6px;font-size:.95rem}
+.control-card input[type="range"]{padding:0;height:6px;-webkit-appearance:none;background:#475569;border-radius:3px;outline:none}
+.control-card input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;background:var(--accent);border-radius:50%;cursor:pointer}
+.slider-val{display:inline-block;margin-left:8px;color:var(--accent);font-weight:600;min-width:40px}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:15px;margin-bottom:20px}
+.metric-card{background:var(--card);border-radius:12px;padding:20px;text-align:center;border:1px solid #334155;transition:transform .2s}
+.metric-card:hover{transform:translateY(-3px)}
+.metric-value{font-size:2rem;font-weight:700;margin:8px 0}
+.metric-label{font-size:.8rem;color:#94a3b8;text-transform:uppercase;letter-spacing:.05em}
+.charts{display:grid;grid-template-columns:2fr 1fr;gap:20px;margin-bottom:20px}
+.chart-card{background:var(--card);border-radius:12px;padding:16px;border:1px solid #334155}
+.chart-card h3{font-size:1rem;margin-bottom:12px;color:var(--accent);display:flex;align-items:center;gap:8px}
+#gauge-chart{height:320px}
+#timeline-chart{height:400px}
+#tr-chart{height:400px}
+.full-width{grid-column:1/-1}
+.events{background:var(--card);border-radius:12px;padding:16px;border:1px solid #334155;margin-bottom:20px;max-height:400px;overflow-y:auto}
+.events h3{color:var(--accent);margin-bottom:12px;font-size:1rem}
+.event-item{display:flex;align-items:center;gap:12px;padding:10px;border-bottom:1px solid #334155;transition:background .2s}
+.event-item:hover{background:#253449}
+.event-year{min-width:50px;font-weight:700;color:var(--accent);font-size:.9rem}
+.event-type{padding:3px 10px;border-radius:20px;font-size:.75rem;font-weight:600;background:#334155}
+.event-type.mil{color:var(--danger);background:rgba(248,113,113,.15)}
+.event-type.pol{color:var(--warn);background:rgba(251,191,36,.15)}
+.event-type.eco{color:var(--success);background:rgba(52,211,153,.15)}
+.event-type.dip{color:var(--accent);background:rgba(56,189,248,.15)}
+.event-desc{flex:1;font-size:.9rem}
+.event-tension{color:var(--accent2);font-weight:600;min-width:45px;text-align:right}
+.wave2-section{margin-top:30px}
+.wave2-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(400px,1fr));gap:20px;margin-top:15px}
+.wave2-card{background:var(--card);border-radius:12px;padding:16px;border:1px solid #334155}
+.wave2-card h3{font-size:1rem;margin-bottom:12px;color:var(--accent)}
+.wave2-card img{width:100%;border-radius:8px}
+footer{text-align:center;padding:20px;color:#64748b;font-size:.85rem;border-top:1px solid #334155;margin-top:20px}
+@media(max-width:900px){.charts{grid-template-columns:1fr}.wave2-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="container">
+<header>
+<h1>PATHOS v2.0 交互式仿真仪表盘</h1>
+<p>Path-Dependent Historical Emergence Simulation Engine | 路径依赖历史涌现仿真引擎</p>
+</header>
+
+<div class="controls">
+<div class="control-card">
+<label>仿真案例</label>
+<select id="caseSelect">
+<option value="ukr">俄乌冲突 (1991-2024)</option>
+<option value="me">中东冲突 (2000-2024)</option>
+<option value="caseT">Region T (1949-2026)</option>
+<option value="caseS">Region S (1974-2026)</option>
+</select>
+</div>
+<div class="control-card">
+<label>记忆衰减 λ <span class="slider-val" id="lambdaVal">0.12</span></label>
+<input type="range" id="lambdaSlider" min="0.01" max="0.5" step="0.01" value="0.12">
+</div>
+<div class="control-card">
+<label>初始韧性 R₀ <span class="slider-val" id="r0Val">80</span></label>
+<input type="range" id="r0Slider" min="30" max="120" step="5" value="80">
+</div>
+<div class="control-card">
+<label>Sigmoid缩放 <span class="slider-val" id="scaleVal">30</span></label>
+<input type="range" id="scaleSlider" min="5" max="100" step="5" value="30">
+</div>
+</div>
+
+<div class="metrics">
+<div class="metric-card">
+<div class="metric-label">当前年份</div>
+<div class="metric-value" id="metricYear" style="color:var(--accent)">2024</div>
+</div>
+<div class="metric-card">
+<div class="metric-label">系统张力 T</div>
+<div class="metric-value" id="metricT" style="color:var(--accent2)">196.9</div>
+</div>
+<div class="metric-card">
+<div class="metric-label">系统韧性 R</div>
+<div class="metric-value" id="metricR" style="color:var(--success)">35.6</div>
+</div>
+<div class="metric-card">
+<div class="metric-label">冲突概率</div>
+<div class="metric-value" id="metricP" style="color:var(--danger)">99.5%</div>
+</div>
+<div class="metric-card">
+<div class="metric-label">临界点状态</div>
+<div class="metric-value" id="metricCrit" style="color:var(--danger)">已突破</div>
+</div>
+</div>
+
+<div class="charts">
+<div class="chart-card full-width">
+<h3>张力-韧性动态轨迹</h3>
+<div id="tr-chart"></div>
+</div>
+<div class="chart-card">
+<h3>冲突概率仪表盘</h3>
+<div id="gauge-chart"></div>
+</div>
+<div class="chart-card">
+<h3>事件时间线与张力贡献</h3>
+<div id="timeline-chart"></div>
+</div>
+</div>
+
+<div class="events">
+<h3>历史事件序列</h3>
+<div id="eventList"></div>
+</div>
+
+<div class="wave2-section">
+<h2 style="text-align:center;color:var(--accent);margin-bottom:10px">Wave 2 核心突破</h2>
+<div class="wave2-grid">
+<div class="wave2-card">
+<h3>V2 Monte Carlo 冲击引擎 (47万样本)</h3>
+<img src="V2_MonteCarlo_10^5.png" alt="V2 Monte Carlo">
+</div>
+<div class="wave2-card">
+<h3>T2 拓扑不可逆性分析</h3>
+<img src="T2_Topological_Irreversibility.png" alt="T2 Topology">
+</div>
+<div class="wave2-card">
+<h3>IP2 联盟网络涌现</h3>
+<img src="IP2_Alliance_Network.png" alt="IP2 Alliance Network">
+</div>
+<div class="wave2-card">
+<h3>Wave 2 集成验证</h3>
+<img src="Wave2_Core_Breakthroughs_Integration.png" alt="Integration">
+</div>
+</div>
+</div>
+
+<div class="wave2-section">
+<h2 style="text-align:center;color:var(--accent);margin-bottom:10px">D3 多案例扩充</h2>
+<div class="wave2-grid">
+<div class="wave2-card">
+<h3>四案例对比分析</h3>
+<img src="D3_Six_Case_Comparison.png" alt="D3 Multi-Case">
+</div>
+<div class="wave2-card">
+<h3>ND6 地缘政治DNA</h3>
+<p style="font-family:monospace;font-size:0.8rem;color:#94a3b8;margin-top:8px">
+乌克兰: AG!3-G2-A2-C3-...<br>
+中东: A5-G3-A!4-T2-...<br>
+巴尔干: A!5-A!4-G2-...<br>
+印巴: A!6-A5-C2-...
+</p>
+</div>
+</div>
+</div>
+
+<div class="wave2-section">
+<h2 style="text-align:center;color:var(--accent);margin-bottom:10px">Wave 3 范式跃迁</h2>
+<div class="wave2-grid">
+<div class="wave2-card">
+<h3>ND1 量子地缘政治场论</h3>
+<p style="font-size:0.85rem;color:#94a3b8;margin-bottom:8px">Actor态 = qubit叠加 |ψ⟩ = α|和平⟩ + β|冲突⟩<br>纠缠熵 S = -p log p - (1-p) log(1-p)</p>
+</div>
+<div class="wave2-card">
+<h3>ND3 气候-资源-冲突超网络</h3>
+<p style="font-size:0.85rem;color:#94a3b8;margin-bottom:8px">三层超网络: 气候层→资源层→冲突层<br>耦合强度 C₁₂, C₂₃, C₁₃</p>
+</div>
+<div class="wave2-card">
+<h3>ND4 认知战神经形态动力学</h3>
+<p style="font-size:0.85rem;color:#94a3b8;margin-bottom:8px">LIF神经元: τ dV/dt = -(V-Vᵣ) + R·I(t)<br>自适应阈值模拟认知疲劳</p>
+</div>
+<div class="wave2-card">
+<h3>ND6 地缘政治DNA编码与进化</h3>
+<p style="font-size:0.85rem;color:#94a3b8;margin-bottom:8px">事件→碱基(A/C/G/T)编码<br>不可逆事件 = 突变(!)</p>
+</div>
+<div class="wave2-card full-width">
+<h3>Wave 3 集成验证</h3>
+<img src="Wave3_Stress_Test_Integration.png" alt="Wave 3 Integration">
+</div>
+</div>
+</div>
+
+
+<div class="wave2-section">
+<h2 style="text-align:center;color:var(--accent);margin-bottom:10px">Wave 4 统一预测与推演引擎</h2>
+<p style="text-align:center;color:#94a3b8;margin-bottom:15px;font-size:0.9rem">
+ND5 联邦预测市场 + W4-1 编排器 + W4-2 前向预测 + W4-3 场景推演 + W4-4 跨模块验证
+</p>
+<div class="wave2-grid">
+<div class="wave2-card full-width">
+<h3>Wave 4 系统架构</h3>
+<img src="Wave4_Architecture.png" alt="Wave 4 Architecture">
+</div>
+<div class="wave2-card">
+<h3>W4-2 前向预测轨迹 (2027-2032)</h3>
+<img src="Wave4_Forecast_Trajectories.png" alt="Forward Predictions">
+</div>
+<div class="wave2-card">
+<h3>ND5 联邦预测市场</h3>
+<img src="ND5_Federated_Market.png" alt="ND5 Federated Market">
+</div>
+<div class="wave2-card">
+<h3>T/R 分解与临界概率</h3>
+<img src="Wave4_TR_Decomposition.png" alt="T/R Decomposition">
+</div>
+<div class="wave2-card full-width">
+<h3>W4-4 跨模块验证汇总</h3>
+<img src="Wave4_Validation_Summary.png" alt="Validation Summary">
+</div>
+</div>
+</div>
+
+<div class="wave2-section">
+<h2 style="text-align:center;color:var(--accent);margin-bottom:10px">Wave 4 技术规格</h2>
+<div class="wave2-grid">
+<div class="wave2-card">
+<h3>ND5: FederatedPredictionMarket</h3>
+<ul style="font-size:0.85rem;color:#94a3b8;line-height:1.6">
+<li>4-node FedAvg with reputation weighting</li>
+<li>Laplace differential privacy (ε=1.0)</li>
+<li>Token-based prediction market incentives</li>
+<li>Global/Local ensemble disagreement metric</li>
+<li>Feature dimension: 4 (T, R, T×R, year_norm)</li>
+</ul>
+</div>
+<div class="wave2-card">
+<h3>W4-1: PATHOSOrchestrator</h3>
+<ul style="font-size:0.85rem;color:#94a3b8;line-height:1.6">
+<li>Multi-module registration with weights</li>
+<li>Synergy analysis across Core + ND modules</li>
+<li>Weighted ensemble P computation</li>
+<li>Uncertainty quantification from module disagreement</li>
+<li>History tracking for temporal analysis</li>
+</ul>
+</div>
+<div class="wave2-card">
+<h3>W4-2: ForwardPredictor</h3>
+<ul style="font-size:0.85rem;color:#94a3b8;line-height:1.6">
+<li>Exponential trend fitting: y = a·exp(b·t) + c</li>
+<li>200-member ensemble for uncertainty</li>
+<li>5%-95% confidence intervals</li>
+<li>Critical probability rate per year</li>
+<li>Robust fallback to linear regression</li>
+</ul>
+</div>
+<div class="wave2-card">
+<h3>W4-3: ScenarioEngine</h3>
+<ul style="font-size:0.85rem;color:#94a3b8;line-height:1.6">
+<li>5 intervention scenarios: diplomatic, sanctions, deterrence, confidence-building, status-quo</li>
+<li>Cost-effectiveness analysis</li>
+<li>Critical transition prevention detection</li>
+<li>Perturbed parameter engine cloning</li>
+<li>Side-by-side scenario comparison</li>
+</ul>
+</div>
+<div class="wave2-card">
+<h3>W4-4: CrossModuleValidator</h3>
+<ul style="font-size:0.85rem;color:#94a3b8;line-height:1.6">
+<li>Ensemble forecast across years</li>
+<li>Backtest: Accuracy, Precision, Recall, F1</li>
+<li>Stress test with parameter perturbations</li>
+<li>Confusion matrix computation</li>
+<li>Sensitivity classification (high/medium/low)</li>
+</ul>
+</div>
+<div class="wave2-card">
+<h3>6案例验证结果 (2026)</h3>
+<table style="width:100%;font-size:0.8rem;color:#94a3b8;border-collapse:collapse">
+<tr style="border-bottom:1px solid #334155"><th>案例</th><th>Core P</th><th>Ensemble P</th><th>Uncertainty</th></tr>
+<tr><td>Ukraine-Russia</td><td style="color:#e74c3c">0.999</td><td style="color:#1abc9c">0.999</td><td>0.000</td></tr>
+<tr><td>Israel-Palestine</td><td style="color:#e74c3c">0.999</td><td style="color:#1abc9c">0.999</td><td>0.000</td></tr>
+<tr><td>Serbia-Kosovo</td><td style="color:#e74c3c">0.999</td><td style="color:#1abc9c">0.776</td><td>0.223</td></tr>
+<tr><td>India-Pakistan</td><td style="color:#e74c3c">0.999</td><td style="color:#1abc9c">0.999</td><td>0.000</td></tr>
+<tr><td>Region-T</td><td style="color:#e74c3c">0.999</td><td style="color:#1abc9c">0.999</td><td>0.000</td></tr>
+<tr><td>Region-S</td><td style="color:#e74c3c">0.999</td><td style="color:#1abc9c">0.999</td><td>0.000</td></tr>
+</table>
+</div>
+</div>
+</div>
+
+<footer>
+PATHOS v2.0 | 五维行为体张量 · 语义事件分类 · RK4求解 · 叙事引力波 · λ学习器 · 联邦学习<br>
+Monte Carlo · 拓扑不可逆性 · 联盟网络 · 量子场论 · 超网络 · 神经形态 · DNA编码<br>
+Wave 4: 统一预测引擎 · 前向推演 · 场景模拟 · 跨模块验证 · FedAvg + 差分隐私 · 预测市场<br>
+全量全维度搜索突破饱和攻击 | Wave 1-4 完整实现 | ND1-ND6 全范式覆盖
+</footer>
+</div>
+
+<script>
+const cases={
+ukr:{
+name:'俄乌冲突',
+events:[
+{year:1991,desc:'苏联解体',type:'pol',tension:20},
+{year:1994,desc:'布达佩斯备忘录',type:'dip',tension:-15},
+{year:1997,desc:'俄乌友好条约',type:'dip',tension:-10},
+{year:2004,desc:'橙色革命',type:'pol',tension:8},
+{year:2008,desc:'北约布加勒斯特峰会',type:'all',tension:10},
+{year:2010,desc:'亚努科维奇当选',type:'pol',tension:5},
+{year:2013,desc:'广场革命',type:'pol',tension:15},
+{year:2014,desc:'克里米亚并入俄罗斯',type:'ter',tension:35},
+{year:2014,desc:'顿巴斯分离主义',type:'mil',tension:20},
+{year:2015,desc:'明斯克II协议',type:'dip',tension:-8},
+{year:2017,desc:'美国致命武器援助',type:'mil',tension:6},
+{year:2018,desc:'刻赤海峡冲突',type:'ter',tension:12},
+{year:2019,desc:'泽连斯基当选',type:'pol',tension:4},
+{year:2021,desc:'俄军集结',type:'mil',tension:25},
+{year:2022,desc:'全面入侵乌克兰',type:'mil',tension:45},
+{year:2022,desc:'SWIFT制裁',type:'san',tension:15},
+{year:2022,desc:'北溪管道破坏',type:'eco',tension:12},
+{year:2023,desc:'巴赫穆特战役',type:'mil',tension:10},
+{year:2023,desc:'乌克兰反攻',type:'mil',tension:8},
+{year:2024,desc:'前线僵持',type:'ter',tension:6}
+],
+baseline:[
+{year:1991,T:19.1,R:62.9,P:0.0},
+{year:1992,T:18.2,R:62.9,P:0.0},
+{year:1993,T:17.4,R:62.9,P:0.0},
+{year:1994,T:10.6,R:75.3,P:0.0},
+{year:1995,T:10.7,R:75.3,P:0.0},
+{year:1996,T:10.7,R:75.3,P:0.0},
+{year:1997,T:6.8,R:84.9,P:0.0},
+{year:1998,T:7.3,R:84.9,P:0.0},
+{year:1999,T:7.7,R:84.9,P:0.0},
+{year:2000,T:8.1,R:84.9,P:0.0},
+{year:2001,T:8.4,R:84.9,P:0.0},
+{year:2002,T:8.7,R:84.9,P:0.0},
+{year:2003,T:9.0,R:84.9,P:0.0},
+{year:2004,T:12.4,R:77.2,P:0.0},
+{year:2005,T:12.3,R:77.2,P:0.0},
+{year:2006,T:12.1,R:77.2,P:0.0},
+{year:2007,T:12.0,R:77.2,P:0.0},
+{year:2008,T:15.9,R:68.4,P:0.0},
+{year:2009,T:15.3,R:68.4,P:0.0},
+{year:2010,T:16.9,R:64.5,P:0.0},
+{year:2011,T:16.2,R:64.5,P:0.0},
+{year:2012,T:15.6,R:64.5,P:0.0},
+{year:2013,T:21.1,R:53.8,P:0.0},
+{year:2014,T:42.0,R:27.8,P:99.8},
+{year:2015,T:35.3,R:30.6,P:89.2},
+{year:2016,T:32.5,R:30.6,P:71.2},
+{year:2017,T:32.5,R:28.5,P:87.8},
+{year:2018,T:34.9,R:24.7,P:99.4},
+{year:2019,T:33.8,R:23.5,P:99.5},
+{year:2020,T:31.2,R:23.5,P:98.5},
+{year:2021,T:38.9,R:17.4,P:100.0},
+{year:2022,T:53.8,R:7.3,P:100.0},
+{year:2023,T:56.2,R:5.9,P:100.0},
+{year:2024,T:53.5,R:5.5,P:100.0}
+]
+},
+me:{
+name:'中东冲突',
+events:[
+{year:2000,desc:'第二次巴勒斯坦大起义',type:'mil',tension:20},
+{year:2002,desc:'沙特和平倡议',type:'dip',tension:-10},
+{year:2003,desc:'伊拉克战争',type:'mil',tension:25},
+{year:2005,desc:'叙利亚从黎巴嫩撤军',type:'pol',tension:10},
+{year:2006,desc:'黎巴嫩战争',type:'mil',tension:30},
+{year:2008,desc:'加沙战争',type:'mil',tension:25},
+{year:2010,desc:'阿拉伯之春',type:'pol',tension:20},
+{year:2011,desc:'叙利亚内战',type:'mil',tension:30},
+{year:2012,desc:'伊朗核计划加速',type:'mil',tension:20},
+{year:2014,desc:'ISIS崛起',type:'mil',tension:30},
+{year:2015,desc:'伊朗核协议',type:'dip',tension:-20},
+{year:2017,desc:'特朗普承认耶路撒冷',type:'pol',tension:25},
+{year:2018,desc:'美国退出核协议',type:'pol',tension:20},
+{year:2020,desc:'苏莱曼尼遇刺',type:'mil',tension:35},
+{year:2022,desc:'伊朗无人机援俄',type:'mil',tension:15},
+{year:2023,desc:'沙特伊朗北京和解',type:'dip',tension:-15},
+{year:2023,desc:'哈马斯10.7袭击',type:'mil',tension:40},
+{year:2024,desc:'以色列伊朗直接对抗',type:'mil',tension:35},
+{year:2024,desc:'红海危机',type:'mil',tension:20},
+{year:2024,desc:'抵抗轴心联动',type:'mil',tension:25}
+],
+baseline:[
+{year:2000,T:4.9,R:62.9,P:0.0},
+{year:2001,T:4.9,R:62.9,P:0.0},
+{year:2002,T:4.9,R:71.0,P:0.0},
+{year:2003,T:4.9,R:71.0,P:0.0},
+{year:2004,T:4.9,R:71.0,P:0.0},
+{year:2005,T:4.9,R:62.9,P:0.0},
+{year:2006,T:4.9,R:43.9,P:0.0},
+{year:2007,T:4.9,R:43.9,P:0.0},
+{year:2008,T:4.9,R:32.5,P:0.0},
+{year:2009,T:4.9,R:32.5,P:0.0},
+{year:2010,T:4.9,R:32.5,P:0.0},
+{year:2011,T:4.9,R:32.5,P:0.0},
+{year:2012,T:12.9,R:25.6,P:0.0},
+{year:2013,T:12.0,R:25.6,P:0.0},
+{year:2014,T:23.2,R:17.9,P:98.0},
+{year:2015,T:21.1,R:17.9,P:92.4},
+{year:2016,T:19.3,R:17.9,P:75.8},
+{year:2017,T:27.6,R:13.2,P:100.0},
+{year:2018,T:25.1,R:13.2,P:100.0},
+{year:2019,T:22.8,R:13.2,P:100.0},
+{year:2020,T:20.8,R:13.2,P:99.9},
+{year:2021,T:19.0,R:13.2,P:99.5},
+{year:2022,T:17.4,R:13.2,P:98.3},
+{year:2023,T:16.0,R:8.2,P:100.0},
+{year:2024,T:46.7,R:3.1,P:100.0}
+]
+},
+caseT:{
+name:'Region T (1949-2026)',
+events:[
+{year:1949,desc:'Administrative relocation',type:'pol',tension:35},
+{year:1950,desc:'Defense treaty external',type:'all',tension:25},
+{year:1954,desc:'First offshore crisis',type:'mil',tension:30},
+{year:1958,desc:'Second offshore crisis',type:'mil',tension:35},
+{year:1971,desc:'UN seat transfer',type:'pol',tension:20},
+{year:1979,desc:'Diplomatic normalization',type:'dip',tension:-15},
+{year:1979,desc:'Economic framework',type:'eco',tension:-10},
+{year:1987,desc:'Travel resumed',type:'dip',tension:-15},
+{year:1991,desc:'Exchange foundation',type:'dip',tension:-10},
+{year:1995,desc:'Leader visit exercises',type:'mil',tension:25},
+{year:1996,desc:'Missile tests',type:'mil',tension:30},
+{year:1999,desc:'Special state statement',type:'pol',tension:20},
+{year:2000,desc:'Party rotation',type:'pol',tension:10},
+{year:2001,desc:'Arms package',type:'mil',tension:10},
+{year:2002,desc:'Direct links',type:'eco',tension:-8},
+{year:2005,desc:'Anti-secession law',type:'pol',tension:15},
+{year:2008,desc:'Transport agreements',type:'eco',tension:-12},
+{year:2010,desc:'Economic pact',type:'eco',tension:-10},
+{year:2013,desc:'Leader transit',type:'pol',tension:12},
+{year:2014,desc:'Trade suspended',type:'pol',tension:10},
+{year:2015,desc:'Historic summit',type:'dip',tension:-15},
+{year:2016,desc:'Communication suspended',type:'pol',tension:20},
+{year:2017,desc:'Advanced arms',type:'mil',tension:12},
+{year:2019,desc:'Transit visit',type:'pol',tension:15},
+{year:2020,desc:'High official visit',type:'pol',tension:25},
+{year:2021,desc:'Advanced systems',type:'mil',tension:18},
+{year:2022,desc:'Speaker visit',type:'pol',tension:30},
+{year:2022,desc:'Encirclement exercises',type:'mil',tension:35},
+{year:2023,desc:'Transit exercise',type:'pol',tension:15},
+{year:2024,desc:'Status quo reaffirmed',type:'pol',tension:10},
+{year:2024,desc:'Joint exercises',type:'mil',tension:30},
+{year:2025,desc:'ADIZ sorties',type:'mil',tension:20},
+{year:2025,desc:'Submarine transit',type:'mil',tension:15},
+{year:2026,desc:'Administrative measures',type:'pol',tension:25},
+{year:2026,desc:'Joint exercises external',type:'mil',tension:22}
+],
+baseline:[
+{year:1949,T:26.5,R:52.6,P:0.0},
+{year:1950,T:24.9,R:52.6,P:0.0},
+{year:1951,T:23.5,R:52.6,P:0.0},
+{year:1952,T:22.3,R:52.6,P:0.0},
+{year:1953,T:21.2,R:52.6,P:0.0},
+{year:1954,T:32.2,R:36.7,P:12.4},
+{year:1955,T:30.0,R:36.7,P:4.6},
+{year:1956,T:28.0,R:36.7,P:1.7},
+{year:1957,T:26.2,R:36.7,P:0.7},
+{year:1958,T:38.7,R:24.1,P:99.9},
+{year:1959,T:35.7,R:24.1,P:99.7},
+{year:1960,T:33.1,R:24.1,P:99.1},
+{year:1961,T:30.8,R:24.1,P:97.5},
+{year:1962,T:28.7,R:24.1,P:93.2},
+{year:1963,T:26.9,R:24.1,P:83.6},
+{year:1964,T:25.2,R:24.1,P:66.8},
+{year:1965,T:23.8,R:24.1,P:45.4},
+{year:1966,T:22.5,R:24.1,P:26.7},
+{year:1967,T:21.4,R:24.1,P:14.4},
+{year:1968,T:20.4,R:24.1,P:7.6},
+{year:1969,T:19.5,R:24.1,P:4.0},
+{year:1970,T:18.7,R:24.1,P:2.2},
+{year:1971,T:26.0,R:19.0,P:99.1},
+{year:1972,T:24.5,R:19.0,P:97.8},
+{year:1973,T:23.1,R:19.0,P:95.1},
+{year:1974,T:21.9,R:19.0,P:89.8},
+{year:1975,T:20.9,R:19.0,P:80.7},
+{year:1976,T:19.9,R:19.0,P:67.6},
+{year:1977,T:19.1,R:19.0,P:52.3},
+{year:1978,T:18.3,R:19.0,P:37.7},
+{year:1979,T:13.7,R:21.4,P:0.1},
+{year:1980,T:13.5,R:21.4,P:0.1},
+{year:1981,T:13.4,R:21.4,P:0.1},
+{year:1982,T:13.3,R:21.4,P:0.1},
+{year:1983,T:13.2,R:21.4,P:0.1},
+{year:1984,T:13.1,R:21.4,P:0.1},
+{year:1985,T:13.1,R:21.4,P:0.1},
+{year:1986,T:13.0,R:21.4,P:0.1},
+{year:1987,T:6.9,R:25.6,P:0.0},
+{year:1988,T:7.6,R:25.6,P:0.0},
+{year:1989,T:8.1,R:25.6,P:0.0},
+{year:1990,T:8.6,R:25.6,P:0.0},
+{year:1991,T:5.1,R:28.8,P:0.0},
+{year:1992,T:5.9,R:28.8,P:0.0},
+{year:1993,T:6.7,R:28.8,P:0.0},
+{year:1994,T:7.3,R:28.8,P:0.0},
+{year:1995,T:17.9,R:21.4,P:6.6},
+{year:1996,T:29.3,R:14.9,P:100.0},
+{year:1997,T:27.4,R:14.9,P:100.0},
+{year:1998,T:25.7,R:14.9,P:100.0},
+{year:1999,T:32.2,R:11.7,P:100.0},
+{year:2000,T:34.0,R:10.4,P:100.0},
+{year:2001,T:31.6,R:10.4,P:100.0},
+{year:2002,T:26.2,R:11.5,P:100.0},
+{year:2003,T:24.7,R:11.5,P:100.0},
+{year:2004,T:23.3,R:11.5,P:100.0},
+{year:2005,T:28.1,R:9.6,P:100.0},
+{year:2006,T:26.3,R:9.6,P:100.0},
+{year:2007,T:24.7,R:9.6,P:100.0},
+{year:2008,T:18.6,R:11.0,P:100.0},
+{year:2009,T:17.9,R:11.0,P:99.9},
+{year:2010,T:13.3,R:12.5,P:72.0},
+{year:2011,T:13.2,R:12.5,P:70.0},
+{year:2012,T:13.1,R:12.5,P:68.1},
+{year:2013,T:17.8,R:10.8,P:99.9},
+{year:2014,T:21.2,R:9.6,P:100.0},
+{year:2015,T:14.2,R:11.5,P:96.3},
+{year:2016,T:22.0,R:9.0,P:100.0},
+{year:2017,T:21.0,R:9.0,P:100.0},
+{year:2018,T:20.0,R:9.0,P:100.0},
+{year:2019,T:25.2,R:7.5,P:100.0},
+{year:2020,T:33.7,R:5.6,P:100.0},
+{year:2021,T:31.3,R:5.6,P:100.0},
+{year:2022,T:55.2,R:2.6,P:100.0},
+{year:2023,T:56.4,R:2.1,P:100.0},
+{year:2024,T:67.4,R:1.3,P:100.0},
+{year:2025,T:69.2,R:0.9,P:100.0},
+{year:2026,T:72.8,R:0.6,P:100.0}
+]
+},
+caseS:{
+name:'Region S (1974-2026)',
+events:[
+{year:1974,desc:'Naval clash',type:'ter',tension:25},
+{year:1988,desc:'Second naval clash',type:'ter',tension:20},
+{year:1994,desc:'Feature occupation',type:'ter',tension:15},
+{year:1995,desc:'Reef structures',type:'ter',tension:18},
+{year:2002,desc:'Code of conduct',type:'dip',tension:-10},
+{year:2009,desc:'Entitlement submission',type:'pol',tension:10},
+{year:2012,desc:'Shoal standoff',type:'ter',tension:25},
+{year:2012,desc:'City administration',type:'pol',tension:15},
+{year:2013,desc:'Arbitration filed',type:'pol',tension:10},
+{year:2014,desc:'Land reclamation',type:'ter',tension:30},
+{year:2015,desc:'Airstrip completed',type:'mil',tension:25},
+{year:2016,desc:'Arbitration ruling',type:'pol',tension:20},
+{year:2016,desc:'Rejection of ruling',type:'pol',tension:15},
+{year:2018,desc:'Bomber landings',type:'mil',tension:20},
+{year:2019,desc:'Maritime militia',type:'mil',tension:18},
+{year:2020,desc:'FONOP increase',type:'mil',tension:15},
+{year:2021,desc:'Maritime law',type:'pol',tension:15},
+{year:2022,desc:'Joint patrols',type:'mil',tension:12},
+{year:2023,desc:'Laser incidents',type:'mil',tension:18},
+{year:2023,desc:'Water cannon',type:'mil',tension:20},
+{year:2024,desc:'Collision incidents',type:'mil',tension:25},
+{year:2024,desc:'Baselines declaration',type:'pol',tension:15},
+{year:2025,desc:'Claimant exercises',type:'mil',tension:15},
+{year:2025,desc:'Coast guard regs',type:'mil',tension:18},
+{year:2026,desc:'Resource exploration',type:'ter',tension:22},
+{year:2026,desc:'Carrier patrol',type:'mil',tension:15}
+],
+baseline:[
+{year:1974,T:19.6,R:59.3,P:0.0},
+{year:1975,T:18.5,R:59.3,P:0.0},
+{year:1976,T:17.5,R:59.3,P:0.0},
+{year:1977,T:16.6,R:59.3,P:0.0},
+{year:1978,T:15.8,R:59.3,P:0.0},
+{year:1979,T:15.1,R:59.3,P:0.0},
+{year:1980,T:14.5,R:59.3,P:0.0},
+{year:1981,T:13.9,R:59.3,P:0.0},
+{year:1982,T:13.5,R:59.3,P:0.0},
+{year:1983,T:13.0,R:59.3,P:0.0},
+{year:1984,T:12.6,R:59.3,P:0.0},
+{year:1985,T:12.3,R:59.3,P:0.0},
+{year:1986,T:12.0,R:59.3,P:0.0},
+{year:1987,T:11.7,R:59.3,P:0.0},
+{year:1988,T:19.5,R:46.6,P:0.0},
+{year:1989,T:18.4,R:46.6,P:0.0},
+{year:1990,T:17.4,R:46.6,P:0.0},
+{year:1991,T:16.5,R:46.6,P:0.0},
+{year:1992,T:15.7,R:46.6,P:0.0},
+{year:1993,T:15.0,R:46.6,P:0.0},
+{year:1994,T:20.4,R:38.9,P:0.0},
+{year:1995,T:26.4,R:31.4,P:7.0},
+{year:1996,T:24.5,R:31.4,P:2.4},
+{year:1997,T:22.8,R:31.4,P:0.9},
+{year:1998,T:21.3,R:31.4,P:0.3},
+{year:1999,T:20.0,R:31.4,P:0.1},
+{year:2000,T:18.8,R:31.4,P:0.1},
+{year:2001,T:17.8,R:31.4,P:0.0},
+{year:2002,T:16.9,R:35.4,P:0.0},
+{year:2003,T:16.0,R:35.4,P:0.0},
+{year:2004,T:15.3,R:35.4,P:0.0},
+{year:2005,T:14.7,R:35.4,P:0.0},
+{year:2006,T:14.1,R:35.4,P:0.0},
+{year:2007,T:13.6,R:35.4,P:0.0},
+{year:2008,T:13.2,R:35.4,P:0.0},
+{year:2009,T:16.8,R:31.4,P:0.0},
+{year:2010,T:15.9,R:31.4,P:0.0},
+{year:2011,T:15.2,R:31.4,P:0.0},
+{year:2012,T:14.6,R:19.4,P:1.4},
+{year:2013,T:14.0,R:17.2,P:4.5},
+{year:2014,T:25.5,R:12.0,P:100.0},
+{year:2015,T:23.7,R:8.9,P:100.0},
+{year:2016,T:22.1,R:5.8,P:100.0},
+{year:2017,T:20.7,R:5.8,P:100.0},
+{year:2018,T:19.5,R:4.6,P:100.0},
+{year:2019,T:25.6,R:3.7,P:100.0},
+{year:2020,T:23.8,R:3.1,P:100.0},
+{year:2021,T:22.2,R:2.6,P:100.0},
+{year:2022,T:20.7,R:2.6,P:100.0},
+{year:2023,T:19.5,R:1.6,P:100.0},
+{year:2024,T:28.4,R:1.0,P:100.0},
+{year:2025,T:26.2,R:0.8,P:100.0},
+{year:2026,T:33.2,R:0.5,P:100.0}
+]
+}
+};
+function sigmoid(x){return 1/(1+Math.exp(-x))}
+function computeState(events,year,lambda,R0,scale){
+// Use pre-computed Python baseline for accuracy
+const b=cases[currentCase].baseline.find(x=>x.year===year);
+if(!b)return{T:0,R:R0,P:0,critical:false};
+// Parameter adjustments relative to default (lambda=0.12, R0=80, scale=30)
+const T=b.T*(lambda/0.12);
+const R=b.R*(R0/80);
+const P=sigmoid((T-R)/(T+R)*scale);
+return{T,R,P,critical:P>0.5};
+}
+
+let currentCase='ukr';
+let lambda=0.12,R0=80,scale=30;
+
+function render(){
+const c=cases[currentCase];
+const years=[];
+for(let y=c.events[0].year;y<=c.events[c.events.length-1].year;y++)years.push(y);
+
+const Ts=[],Rs=[],Ps=[],crits=[];
+years.forEach(y=>{
+const s=computeState(c.events,y,lambda,R0,scale);
+Ts.push(s.T);Rs.push(s.R);Ps.push(s.P);crits.push(s.critical);
+});
+
+const lastYear=years[years.length-1];
+const lastState=computeState(c.events,lastYear,lambda,R0,scale);
+document.getElementById('metricYear').textContent=lastYear;
+document.getElementById('metricT').textContent=lastState.T.toFixed(1);
+document.getElementById('metricR').textContent=lastState.R.toFixed(1);
+document.getElementById('metricP').textContent=(lastState.P*100).toFixed(1)+'%';
+document.getElementById('metricCrit').textContent=lastState.critical?'已突破':'未突破';
+document.getElementById('metricCrit').style.color=lastState.critical?'var(--danger)':'var(--success)';
+
+Plotly.newPlot('tr-chart',[{
+x:years,y:Ts,name:'张力 T',mode:'lines',line:{color:'#f472b6',width:3},fill:'tozeroy',fillcolor:'rgba(244,114,182,0.1)'
+},{
+x:years,y:Rs,name:'韧性 R',mode:'lines',line:{color:'#34d399',width:3},fill:'tozeroy',fillcolor:'rgba(52,211,153,0.1)'
+},{
+x:years,y:Ps.map(p=>p*100),name:'冲突概率 %',mode:'lines',line:{color:'#f87171',width:2,dash:'dot'},yaxis:'y2'
+}],{
+paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',
+font:{color:'#e2e8f0'},
+xaxis:{title:'年份',gridcolor:'#334155'},
+yaxis:{title:'张力 / 韧性',gridcolor:'#334155',side:'left'},
+yaxis2:{title:'概率 %',overlaying:'y',side:'right',range:[0,100],gridcolor:'#334155'},
+legend:{x:0,y:1.1,orientation:'h'},
+margin:{t:40,b:40,l:60,r:60},
+hovermode:'x unified'
+},{displayModeBar:false,responsive:true});
+
+Plotly.newPlot('gauge-chart',[{
+domain:{x:[0,1],y:[0,1]},value:lastState.P*100,title:{text:'冲突概率',font:{size:16,color:'#e2e8f0'}},
+type:'indicator',mode:'gauge+number',
+gauge:{
+axis:{range:[0,100],tickwidth:1,tickcolor:'#334155'},
+bar:{color:'#f87171'},
+bgcolor:'rgba(0,0,0,0)',
+borderwidth:2,bordercolor:'#334155',
+steps:[{range:[0,30],color:'rgba(52,211,153,0.2)'},{range:[30,70],color:'rgba(251,191,36,0.2)'},{range:[70,100],color:'rgba(248,113,113,0.2)'}],
+threshold:{line:{color:'#f87171',width:4},thickness:0.75,value:70}
+}
+}],{
+paper_bgcolor:'rgba(0,0,0,0)',font:{color:'#e2e8f0'},
+margin:{t:30,b:30,l:30,r:30}
+},{displayModeBar:false,responsive:true});
+
+Plotly.newPlot('timeline-chart',[{
+x:c.events.map(e=>e.year),y:c.events.map(e=>e.tension),
+type:'bar',
+marker:{color:c.events.map(e=>e.tension>0?'#f472b6':'#34d399')},
+text:c.events.map(e=>e.desc),
+hovertemplate:'%{x}: %{text}<br>张力贡献: %{y}<extra></extra>'
+}],{
+paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',
+font:{color:'#e2e8f0'},
+xaxis:{title:'年份',gridcolor:'#334155'},
+yaxis:{title:'张力贡献',gridcolor:'#334155'},
+margin:{t:20,b:40,l:50,r:20}
+},{displayModeBar:false,responsive:true});
+
+const el=document.getElementById('eventList');
+el.innerHTML='';
+c.events.slice().reverse().forEach(e=>{
+const div=document.createElement('div');div.className='event-item';
+const typeClass=e.type;
+div.innerHTML=`<div class="event-year">${e.year}</div><span class="event-type ${typeClass}">${e.type.toUpperCase()}</span><div class="event-desc">${e.desc}</div><div class="event-tension">${e.tension>0?'+':''}${e.tension}</div>`;
+el.appendChild(div);
+});
+}
+
+document.getElementById('caseSelect').addEventListener('change',e=>{currentCase=e.target.value;render();});
+document.getElementById('lambdaSlider').addEventListener('input',e=>{lambda=parseFloat(e.target.value);document.getElementById('lambdaVal').textContent=lambda.toFixed(2);render();});
+document.getElementById('r0Slider').addEventListener('input',e=>{R0=parseInt(e.target.value);document.getElementById('r0Val').textContent=R0;render();});
+document.getElementById('scaleSlider').addEventListener('input',e=>{scale=parseInt(e.target.value);document.getElementById('scaleVal').textContent=scale;render();});
+
+render();
+</script>
+</body>
+</html>

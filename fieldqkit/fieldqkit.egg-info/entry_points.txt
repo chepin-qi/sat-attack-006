@@ -1,0 +1,2 @@
+[console_scripts]
+fieldqkit-config-init = fieldqkit.core.config:init_config

@@ -1,0 +1,10 @@
+README.md
+pyproject.toml
+setup.py
+fieldqkit.egg-info/PKG-INFO
+fieldqkit.egg-info/SOURCES.txt
+fieldqkit.egg-info/dependency_links.txt
+fieldqkit.egg-info/entry_points.txt
+fieldqkit.egg-info/requires.txt
+fieldqkit.egg-info/top_level.txt
+tests/test_client.py

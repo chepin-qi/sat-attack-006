@@ -1,0 +1,16 @@
+{
+  "wave": "SAT-ATTACK-008",
+  "closure_rule": "remote=local hash match (ahead_by=0 semantics)",
+  "remote": {
+    "repo": "chepin-ai/sat-attack-006",
+    "branch": "main",
+    "head_sha": "5c2f2fe43288",
+    "verified_files": 246
+  },
+  "method": "GitHub Git Database API (git TLS blocked by sandbox gnutls; Contents API seeded initial commit on main)",
+  "note": "local git branch 'master' predates API commit; closure recorded against remote main sha as canonical",
+  "blocked_mirrors": {
+    "chepin-qi/sat-attack-006": "PAT belongs to chepin-ai single account; cross-account repo creation/push requires per-account PAT (GitHub permission model, not self-limitation)",
+    "chepin-bi/sat-attack-006": "same boundary"
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "fieldqkit_providers": {
+    "quafu": {
+      "env": "QUAFU_API_TOKEN",
+      "type": "超导",
+      "qubits": "136+",
+      "status": "待注入"
+    },
+    "tianyan": {
+      "env": "TIANYAN_API_TOKEN",
+      "type": "超导",
+      "qubits": "176",
+      "status": "待注入（新固件封锁RZ/U，需ion12绕行）"
+    },
+    "origin": {
+      "env": "ORIGIN_API_TOKEN",
+      "type": "超导",
+      "qubits": "C180",
+      "status": "待注入"
+    },
+    "tencent": {
+      "env": "TENCENT_API_TOKEN",
+      "type": "超导",
+      "qubits": "待确认",
+      "status": "CAM密钥已有但用户指示暂不用"
+    },
+    "fieldquantum": {
+      "env": "FIELDQUANTUM_API_TOKEN",
+      "type": "模拟器+真机",
+      "qubits": "32+",
+      "status": "待申请"
+    },
+    "logicalqubit": {
+      "env": "LOGICALQUBIT_API_TOKEN",
+      "type": "逻辑比特",
+      "qubits": "待确认",
+      "status": "待申请"
+    }
+  },
+  "openquantum": {
+    "url": "https://openquantum.com",
+    "free_credits": "$50",
+    "backends": [
+      "IonQ",
+      "IQM",
+      "Rigetti"
+    ],
+    "sdk": "openquantum-mcp",
+    "status": "未注册，免费额度可申"
+  },
+  "bluequbit": {
+    "url": "https://www.bluequbit.io",
+    "free_tier": "34-qubit CPU simulator",
+    "paid_credits": "metered",
+    "status": "免费模拟器立即可用"
+  }
+}

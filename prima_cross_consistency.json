@@ -1,0 +1,54 @@
+{
+  "consensus_committed": 438,
+  "prediction_samples": [
+    {
+      "case": "case_009",
+      "status": "OK",
+      "case_id": "case_009",
+      "p_ensemble": 0.773904494236268,
+      "uncertainty": 0.4,
+      "n_tickets": 5,
+      "hash": "7086d6c4214aa232"
+    },
+    {
+      "case": "case_005",
+      "status": "OK",
+      "case_id": "case_005",
+      "p_ensemble": 0.6826544450592151,
+      "uncertainty": 0.37977391808793526,
+      "n_tickets": 10,
+      "hash": "7f30540b93ceb853"
+    },
+    {
+      "case": "case_017",
+      "status": "OK",
+      "case_id": "case_017",
+      "p_ensemble": 0.43046260978116613,
+      "uncertainty": 0.421152727768865,
+      "n_tickets": 15,
+      "hash": "1dc727a471085dc4"
+    },
+    {
+      "case": "case_008",
+      "status": "OK",
+      "case_id": "case_008",
+      "p_ensemble": 0.5870621483812727,
+      "uncertainty": 0.436821830725831,
+      "n_tickets": 20,
+      "hash": "83554e9875f5cc62"
+    },
+    {
+      "case": "case_013",
+      "status": "OK",
+      "case_id": "case_013",
+      "p_ensemble": 0.4350941421823116,
+      "uncertainty": 0.4612738395745802,
+      "n_tickets": 25,
+      "hash": "e016fe7f180c77f1"
+    }
+  ],
+  "audit": {
+    "total_events": 500,
+    "verified": true
+  }
+}

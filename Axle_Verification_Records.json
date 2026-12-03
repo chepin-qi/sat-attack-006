@@ -1,0 +1,59 @@
+{
+  "timestamp": "2026-11-16T15:30:00Z",
+  "verifier": "Axle (axle.axiommath.ai)",
+  "environment": "lean-4.28.0",
+  "ssl_workaround": "verify=False required due to certificate hostname mismatch",
+  "tests": [
+    {
+      "name": "exists_positive_real",
+      "type": "verify_proof",
+      "status": "PASS",
+      "okay": true,
+      "theorem": "∃ x : ℝ, x > 0",
+      "proof": "⟨1, by norm_num⟩",
+      "time_ms": 265,
+      "significance": "正控验证：Axle能正确接受有效证明"
+    },
+    {
+      "name": "false_claim",
+      "type": "verify_proof",
+      "status": "PASS",
+      "okay": false,
+      "theorem": "∀ n : ℕ, n > 100",
+      "proof": "intro n; linarith",
+      "time_ms": 166,
+      "significance": "负控验证：Axle正确拒绝假命题（linarith failed）"
+    },
+    {
+      "name": "aniso_weight_nonneg",
+      "type": "check",
+      "status": "PASS",
+      "okay": true,
+      "theorem": "aniso_weight k α β ≥ 0",
+      "proof": "unfold + mul_nonneg + rpow_nonneg + abs_nonneg",
+      "significance": "D-B2基础引理：非负性，零sorry"
+    },
+    {
+      "name": "Ladyzhenskaya_D_B2_Anisotropic",
+      "type": "check",
+      "status": "FAIL",
+      "okay": false,
+      "errors": [
+        "Unknown identifier `summable_of_nonneg_of_le`",
+        "No goals to be solved"
+      ],
+      "significance": "技术债发现：引理名在mathlib 4.28.0中不存在"
+    },
+    {
+      "name": "layer_card_bound",
+      "type": "check",
+      "status": "FAIL",
+      "okay": false,
+      "errors": [
+        "Finset/Set.ncard API mismatch in proof structure",
+        "Tactic introN failed"
+      ],
+      "significance": "证明技术债：Set.ncard_eq_toFinset_card' 参数顺序需调整"
+    }
+  ]
+}

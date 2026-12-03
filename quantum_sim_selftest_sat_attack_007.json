@@ -1,0 +1,32 @@
+{
+  "bell": {
+    "n_qubits": 2,
+    "entropy": 1.0,
+    "nonzero_probs": 2,
+    "sum_prob": 0.9999999999999998
+  },
+  "ghz_5": {
+    "n_qubits": 5,
+    "entropy": 1.0,
+    "nonzero_probs": 2,
+    "sum_prob": 0.9999999999999998
+  },
+  "ghz_15": {
+    "n_qubits": 15,
+    "entropy": 1.0,
+    "nonzero_probs": 2,
+    "sum_prob": 0.9999999999999998
+  },
+  "qft_like_8": {
+    "n_qubits": 8,
+    "entropy": 8.000000000000002,
+    "nonzero_probs": 256,
+    "sum_prob": 0.9999999999999983
+  },
+  "random_20_depth10": {
+    "n_qubits": 20,
+    "entropy": 16.270207516515217,
+    "nonzero_probs": 1048576,
+    "sum_prob": 1.0
+  }
+}

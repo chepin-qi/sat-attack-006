@@ -1,0 +1,10 @@
+[
+  "tests/test_client.py::TestQuantumHardwareClient::test_bell_circuit_simulation",
+  "tests/test_client.py::TestQuantumHardwareClient::test_circuit_conversion",
+  "tests/test_client.py::TestQuantumHardwareClient::test_client_init",
+  "tests/test_client.py::TestQuantumHardwareClient::test_ghz_circuit_simulation",
+  "tests/test_client.py::TestQuantumHardwareClient::test_list_providers",
+  "tests/test_client.py::TestQuantumHardwareClient::test_observable_computation",
+  "tests/test_client.py::TestQuantumHardwareClient::test_preset_circuits",
+  "tests/test_client.py::TestQuantumHardwareClient::test_simulator_backend"
+]
